@@ -1,0 +1,94 @@
+% Puts every entry of splncs04-comparison.bib as typeset by splncs04.bst next to
+% the output of biblatex-lncs, so that differences can be spotted by eye.
+% Compile with: latexmk splncs04-comparison-bibtex splncs04-comparison-biblatex
+% (LuaLaTeX, see .latexmkrc; the first document provides the output of splncs04.bst)
+\documentclass{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage[style=lncs,backend=biber]{biblatex}
+\usepackage{xurl}
+\usepackage{luacode}
+\usepackage{minted}
+\setminted{style=friendly,fontsize=\footnotesize,breaklines,breakanywhere}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+
+\addbibresource{splncs04-comparison.bib}
+
+% Like \fullcite, but with the names as in the bibliography
+\makeatletter
+\DeclareCiteCommand{\bibentry}
+  {\defcounter{maxnames}{\blx@maxbibnames}}
+  {\usedriver{}{\thefield{entrytype}}}
+  {}
+  {}
+
+% \bstentry{<key>}: the entry as typeset by splncs04.bst, taken from the .bbl
+% file of splncs04-comparison-bibtex.tex (entries end with an empty line)
+\newcommand*{\doi}[1]{\url{https://doi.org/#1}}
+\newcommand*{\bstentry}[1]{\csuse{bst@#1}}
+\begingroup
+  \renewenvironment{thebibliography}[1]{}{}
+  \long\def\bibitem#1#2\par{\csgdef{bst@#1}{#2}}
+  \InputIfFileExists{splncs04-comparison-bibtex.bbl}{}
+    {\PackageError{splncs04-comparison}{Compile splncs04-comparison-bibtex.tex first}{}}
+\endgroup
+\makeatother
+
+% \bibsource{<first line>}{<last line>}: these lines of the .bib file
+% \allentries: \compare for each entry of the .bib file
+\begin{luacode*}
+  local bibfile = "splncs04-comparison.bib"
+  function allentries()
+    local n, first, key = 0, nil, nil
+    for line in io.lines(kpse.find_file(bibfile)) do
+      n = n + 1
+      local k = line:match("^@%a+{([^,]+),")
+      if k then first, key = n, k end
+      if line == "}" and key then
+        tex.sprint(string.format("\\compare{%s}{%d}{%d}", key, first, n))
+        key = nil
+      end
+    end
+  end
+\end{luacode*}
+\newcommand*{\allentries}{\directlua{allentries()}}
+\newcommand*{\bibsource}[2]{\inputminted[firstline=#1,lastline=#2]{bibtex}{splncs04-comparison.bib}}
+
+% Each entry as rows of two columns: label, content
+\newlength{\labelcolwidth}
+\settowidth{\labelcolwidth}{\textbf{biblatex-lncs:}\quad}
+\newcommand{\comparerow}[2]{%
+  \par\noindent
+  \makebox[\labelcolwidth][l]{\textbf{#1}}%
+  \begin{minipage}[t]{\dimexpr\linewidth-\labelcolwidth\relax}
+    \raggedright #2%
+  \end{minipage}\par
+  \smallskip
+}
+
+% \compare{<key>}{<first line>}{<last line>}
+% One unbreakable box per entry, so that a page break never splits it
+\newcommand{\compare}[3]{%
+  \par\noindent
+  \begin{minipage}{\linewidth}
+    \comparerow{splncs04:}{\bstentry{#1}}%
+    \comparerow{biblatex-lncs:}{\bibentry{#1}}%
+    \comparerow{BibTeX:}{\bibsource{#2}{#3}}%
+  \end{minipage}\par
+  \medskip
+}
+
+\title{\texttt{splncs04.bst} and \textsf{biblatex-lncs} side by side}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+Each entry of \texttt{splncs04-comparison.bib} is shown as typeset by Springer's
+\texttt{splncs04.bst} (``splncs04''), as typeset by this style
+(``biblatex-lncs''), and as given in the database (``BibTeX'').
+The README lists the differences that are intended.
+
+\bigskip
+\allentries
+\end{document}
