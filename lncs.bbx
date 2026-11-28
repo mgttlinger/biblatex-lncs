@@ -32,8 +32,8 @@
 \DeclareFieldFormat{titlecase}{\MakeSentenceCase*{#1}}
 % splncs04 sentence-cases contribution titles (format.title) but keeps
 % standalone-work titles verbatim (format.btitle: book, proceedings, thesis).
-\DeclareFieldFormat[book,proceedings,thesis]{titlecase}{#1}
-\DeclareFieldFormat[article,book,inproceedings,incollection,online,report,thesis,misc]{title}{#1}
+\DeclareFieldFormat[book,inbook,manual,proceedings,thesis]{titlecase}{#1}
+\DeclareFieldFormat*{title}{#1}
 \DeclareFieldFormat{booktitle}{#1}
 \DeclareFieldFormat[article]{pages}{#1}
 \DeclareFieldFormat{year}{(#1)}
@@ -41,6 +41,15 @@
 \DeclareFieldFormat{url}{\url{#1}}
 \DeclareFieldFormat[article]{volume}{\textbf{#1}}
 \DeclareFieldFormat{doi}{\url{https://doi.org/#1}}
+\DeclareFieldFormat{lncs:pp}{\mkpageprefix[bookpagination]{#1}}
+\DeclareFieldFormat{lncs:lower}{\MakeLowercase{#1}}
+% format.note: the note follows a comma, so its first letter is lowercased unless it is in braces
+\newcommand*{\lncs@lcfirst}{\@ifnextchar\bgroup{}{\lncs@lcfirst@i}}
+\newcommand*{\lncs@lcfirst@i}[1]{%
+  \ifcat a\noexpand#1\expandafter\MakeLowercase\else\expandafter\@firstofone\fi{#1}}
+\DeclareFieldFormat{note}{\lncs@lcfirst#1}
+% splncs04: "2 edn."; a spelled-out edition is lowercased ("second edn.")
+\DeclareFieldFormat{edition}{\ifinteger{#1}{#1}{\MakeLowercase{#1}}\addnbspace\bibstring{edition}}
 %%% 
 
 \defbibenvironment{bibliography}
@@ -100,76 +109,159 @@
   {\printfield[journal]{shortjournal}}%
 }
 
-\renewbibmacro*{institution+location+date}{%
-  \iflistundef{institution}
-  {\setunit*{\addcomma\space}}
-  {\setunit*{\addcolon\space}}%
-  \printlist{institution}%
-  \setunit*{\addcomma\space}
-  \printlist{location}%
-  \setunit{\addspace}
-  \printfield{year}%
-  \newunit}
+% Wording of splncs04 (bbl.edition, bbl.mthesis, bbl.phdthesis, bbl.techrep)
+\def\do#1{\DefineBibliographyStrings{#1}{%
+    edition = {edn\adddot},
+    mathesis = {Master's thesis},
+    phdthesis = {Ph\adddot D\adddot\ thesis},
+    techreport = {Tech\adddot\ Rep\adddot},
+  }}
+\docsvlist{english,american,british,australian,canadian,newzealand}
 
-\newbibmacro{journal:info}{
-  \iffieldundef{volume}
-  {\iffieldundef{year}
-    {\iffieldundef{pubstate}
-      {}
-      {(\printfield{pubstate})}}
-    {\printfield{year}}}
-  {\printfield{volume}%
-    \iffieldundef{number}{}{(\printfield{number})}%
-    \iffieldundef{pages}
-    {\addspace\printfield{year}}
-    {\addcomma\addspace\printfield{pages}\addspace\printfield{year}}
-  }
-}
-
-\newbibmacro{proceedingstitle}{%
-  \iffieldundef{booktitle}
-  {\printfield{eventtitle}}
-  {\printfield{booktitle}}
-}
-
-\newbibmacro{acronym/booktitle}{%
-  \iffieldundef{acronym}
-  {\usebibmacro{proceedingstitle}}
-  {\printfield{acronym}}%
-  \addperiod\addspace
-}
-
-\newbibmacro{publisher+location}{%
-  \iftoggle{lncs:lncs}
-  {\printtext{Springer, Heidelberg}}
-  {\printlist{publisher}%
-    \iflistundef{location}
-    {}
-    {\addcomma\addspace\printlist{location}}%
-  }%
-}
-
-\renewbibmacro{finentry}{\settoggle{lncs:lncs}{false}\finentry}
+% splncs04 ends an entry without a full stop
+\renewcommand*{\finentrypunct}{}
 \renewcommand*{\bibinitdelim}{}
 
 \renewcommand{\labelnamepunct}{\addcolon\space}
 
-\newbibmacro{doi}{%
-  \iftoggle{bbx:doi}
-  {\printfield{doi}}
-  {}%
+%%% Output state of splncs04.bst
+%
+% The drivers below follow the entry functions of splncs04.bst line by line.
+% \lncs@sep is the separator put before the next item that prints something:
+% a comma (bst: mid.sentence), a full stop (new.block, new.sentence), a colon
+% (add.colon), a space (add.blank), or nothing (before.all).
+
+\newcommand*{\lncs@commasep}{\addcomma\space}
+\newcommand*{\lncs@periodsep}{\addperiod\space}
+\newcommand*{\lncs@sep}{}
+% new.block / new.sentence: only a pending comma becomes a full stop
+\newcommand*{\lncs@sentence}{\ifx\lncs@sep\lncs@commasep\let\lncs@sep\lncs@periodsep\fi}
+% #1: code that prints something
+\newcommand*{\lncs@out}[1]{%
+  \expandafter\setunit\expandafter{\lncs@sep}%
+  #1%
+  \let\lncs@sep\lncs@commasep}
+\newcommand*{\lncs@field}[2][]{\iffieldundef{#2}{}{\lncs@out{\printfield[#1]{#2}}}}
+\newcommand*{\lncs@list}[1]{\iflistundef{#1}{}{\lncs@out{\printlist{#1}}}}
+
+\newbibmacro*{lncs:begin}{%
+  \usebibmacro{bibindex}%
+  \usebibmacro{begentry}%
+  \let\lncs@sep\@empty}
+
+\newbibmacro*{lncs:names}[1]{%
+  \lncs@out{\printnames{#1}}%
+  \def\lncs@sep{\labelnamepunct}}
+
+\newbibmacro*{lncs:author}{%
+  \ifnameundef{author}{}{\usebibmacro{lncs:names}{author}}}
+
+\newbibmacro*{lncs:author/editor}{%
+  \ifnameundef{author}
+  {\ifnameundef{editor}{}{\usebibmacro{lncs:names}{editor}}}
+  {\usebibmacro{lncs:names}{author}}}
+
+\newbibmacro*{lncs:title}{%
+  \iffieldundef{title}{}{\lncs@out{\usebibmacro{title}}}}
+
+% format.date: always joined with a space
+\newbibmacro*{lncs:date}{%
+  \iffieldundef{year}
+  {\iffieldundef{pubstate}
+    {}
+    {\setunit{\addspace}%
+      \printtext[parens]{\printfield{pubstate}}%
+      \clearfield{pubstate}%
+      \let\lncs@sep\lncs@commasep}}
+  {\setunit{\addspace}%
+    \printfield{year}%
+    \let\lncs@sep\lncs@commasep}}
+
+% format.bvolume: "Series, vol. 4128". For LNCS/LNAI/LNBIP, a number is taken as volume.
+\newbibmacro*{lncs:bvolume}{%
+  \iffieldundef{volume}
+  {\ifboolexpr{togl {lncs:lncs} and not test {\iffieldundef{number}}}
+    {\lncs@out{\printfield{series}\setunit{\addcomma\space}%
+        \printtext{\bibstring{volume}\addnbspace\printfield{number}}}}
+    {}}
+  {\lncs@out{\printfield{series}\setunit*{\addcomma\space}\printfield{volume}}}}
+
+% format.number.series: "No. 7 in Some Series" or the series alone
+\newbibmacro*{lncs:number+series}{%
+  \iffieldundef{volume}
+  {\iffieldundef{number}
+    {\lncs@field{series}}
+    {\iftoggle{lncs:lncs}
+      {}
+      {\lncs@out{\printtext{\bibstring{number}\addnbspace\printfield{number}}%
+          \iffieldundef{series}{}{\setunit{\addspace}\printtext{\bibstring{in}}\setunit{\addspace}\printfield{series}}}}}}
+  {}}
+
+% format.chapter.pages: "chap. 3, pp. 100--120"; type replaces "chap."
+\newbibmacro*{lncs:chapter+pages}{%
+  \iffieldundef{chapter}
+  {}
+  {\lncs@out{\iffieldundef{type}
+      {\printfield{chapter}}
+      {\printfield[lncs:lower]{type}\setunit{\addnbspace}\printfield[default]{chapter}}}}%
+  \lncs@field{pages}}
+
+% format.org.or.pub
+\newbibmacro{publisher+location}{%
+  \iftoggle{lncs:lncs}
+  {\printtext{Springer, Heidelberg}}
+  {\printlist{publisher}%
+    \setunit*{\addcomma\space}%
+    \printlist{location}}%
+}
+\newbibmacro*{lncs:publisher}{%
+  \ifboolexpr{not togl {lncs:lncs} and test {\iflistundef{publisher}} and test {\iflistundef{location}}}
+  {}
+  {\lncs@out{\usebibmacro{publisher+location}}}}
+
+\newbibmacro{proceedingstitle}{%
+  \iffieldundef{booktitle}
+  {\printfield{eventtitle}}
+  {\printfield{booktitle}}%
 }
 
-% splncs04 separates a bare url from the preceding block with a comma
-% (", \url{}"), while a doi keeps the full stop (". \doi{}").
-\renewbibmacro*{doi+eprint+url}{%
-  \printfield{doi}%
-  \newunit\newblock
-  \usebibmacro{eprint}%
-  \iffieldundef{url}
+% format.in.ed.booktitle: "In: Nagel, W.E. (ed.) Euro-Par 2006"
+% The acronym replaces the title when a series is given or the option acronym is set.
+\newbibmacro*{lncs:in+editor+booktitle}{%
+  \ifboolexpr{test {\iffieldundef{booktitle}} and test {\iffieldundef{eventtitle}} and test {\iffieldundef{acronym}}}
   {}
-  {\setunit{\addcomma\space}\usebibmacro{url+urldate}}%
-}
+  {\lncs@out{%
+      \usebibmacro{in:}%
+      \printnames{editor}%
+      \setunit{\addspace}%
+      \ifboolexpr{not test {\iffieldundef{acronym}} and ( togl {lncs:abbrev} or not test {\iffieldundef{series}} )}
+      {\printfield{acronym}}
+      {\usebibmacro{proceedingstitle}}}}}
+
+\renewbibmacro{finentry}{\settoggle{lncs:lncs}{false}\finentry}
+
+% format.doi format.url format.note; then the fields splncs04 does not know
+\newbibmacro*{lncs:doi+url+note}{%
+  \iftoggle{bbx:doi}
+  {\iffieldundef{doi}{}{\let\lncs@sep\lncs@periodsep\lncs@field{doi}}}
+  {}%
+  \iftoggle{bbx:eprint}
+  {\iffieldundef{eprint}{}{\let\lncs@sep\lncs@periodsep\lncs@out{\usebibmacro{eprint}}}}
+  {}%
+  \iftoggle{bbx:url}
+  {\iffieldundef{url}{}{\lncs@out{\usebibmacro{url+urldate}}}}
+  {}%
+  \lncs@field{note}%
+  \newunit\newblock
+  \usebibmacro{addendum+pubstate}%
+  \setunit{\bibpagerefpunct}\newblock
+  \usebibmacro{pageref}%
+  \newunit\newblock
+  \iftoggle{bbx:related}
+  {\usebibmacro{related:init}%
+    \usebibmacro{related}}
+  {}%
+  \usebibmacro{finentry}}
 
 \renewbibmacro*{name:andothers}{% from biblatex.def
   \ifboolexpr{
@@ -186,15 +278,22 @@
 \DeclareFieldFormat{editortype}{(#1)}
 \DeclareDelimFormat{editortypedelim}{\space}
 
+% splncs04: "{vv~}{ll}{, jj}{, f{.}.}"
+\newbibmacro*{lncs:name}{%
+  \ifdefvoid{\namepartprefix}{}{\namepartprefix\space}%
+  \namepartfamily
+  \ifdefvoid{\namepartsuffix}{}{\addcomma\space\namepartsuffix\isdot}%
+  \ifdefvoid{\namepartgiveni}{}{\addcomma\space\namepartgiveni}}
+
 \DeclareNameFormat{author}{%
-  \ifdefvoid{\namepartprefix}{}{\namepartprefix\space}\namepartfamily, \namepartgiveni%
+  \usebibmacro{lncs:name}%
   \ifthenelse{\value{listcount}<\value{liststop}}
   {\addcomma\space}%
   {}%
   \usebibmacro{name:andothers}%
 }
 \DeclareNameFormat{editor}{%
-  \ifdefvoid{\namepartprefix}{}{\namepartprefix\space}\namepartfamily, \namepartgiveni%
+  \usebibmacro{lncs:name}%
   \ifthenelse{\value{listcount}<\value{liststop}}
   {\addcomma\space}%
   {\space\ifthenelse{\value{listcount}>1}
@@ -202,297 +301,217 @@
     {(\bibstring{editor})}}%
 }
 
+%%% Drivers, one per entry function of splncs04.bst
+
 \DeclareBibliographyDriver{article}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \printnames{author}%
-  \setunit*{\labelnamepunct}\newblock%
-  \usebibmacro{title}%
-  \newunit\newblock
-  \usebibmacro{journal}%
-  \usebibmacro{journal:info}%
-  \newunit\newblock
-  \printfield{addendum}%
-  \setunit{\bibpagerefpunct}\newblock
-  \usebibmacro{pageref}%
-  \newunit\newblock
-  \iftoggle{bbx:related}
-  {\usebibmacro{related:init}%
-    \usebibmacro{related}}
-  {}%
-  \usebibmacro{doi+eprint+url}%
-  \nopunct%
-  \usebibmacro{finentry}%
+  \usebibmacro{lncs:begin}%
+  \usebibmacro{lncs:author}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \lncs@sentence
+  \lncs@out{\usebibmacro{journal}}%
+  \def\lncs@sep{\addspace}%
+  % format.vol.num.pages
+  \ifboolexpr{test {\iffieldundef{volume}} and test {\iffieldundef{number}}}
+  {\iffieldundef{eid}{\lncs@field[lncs:pp]{pages}}{\lncs@field{eid}}}
+  {\lncs@out{\printfield{volume}\iffieldundef{number}{}{\printtext[parens]{\printfield{number}}}}%
+    \iffieldundef{eid}{\lncs@field{pages}}{\lncs@field{eid}}}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
 }
 
 \DeclareBibliographyDriver{book}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \ifnameundef{author}
-  {\printnames{editor}}
-  {\printnames{author}}%
-  \setunit*{\labelnamepunct}\newblock%
-  \usebibmacro{title}%
-  \newunit%
-  \usebibmacro{publisher+location}%
-  \setunit{\addspace}
-  \printfield{year}%
-  \newunit\newblock
-  \usebibmacro{addendum+pubstate}%
-  \setunit{\bibpagerefpunct}\newblock
-  \usebibmacro{pageref}%
-  \newunit\newblock
-  \iftoggle{bbx:related}
-  {\usebibmacro{related:init}%
-    \usebibmacro{related}}
-  {}%
-  \nopunct%
-  \usebibmacro{finentry}%
+  \usebibmacro{lncs:begin}%
+  \usebibmacro{lncs:author/editor}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \usebibmacro{lncs:bvolume}%
+  \lncs@sentence
+  \usebibmacro{lncs:number+series}%
+  \usebibmacro{lncs:publisher}%
+  \lncs@field{edition}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
+}
+
+\DeclareBibliographyDriver{booklet}{%
+  \usebibmacro{lncs:begin}%
+  \usebibmacro{lncs:author}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \lncs@sentence
+  \lncs@field{howpublished}%
+  \lncs@list{location}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
+}
+
+\newbibmacro*{lncs:incollection}{%
+  \usebibmacro{lncs:begin}%
+  \usebibmacro{lncs:author}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \lncs@sentence
+  \usebibmacro{lncs:in+editor+booktitle}%
+  \usebibmacro{lncs:bvolume}%
+  \usebibmacro{lncs:chapter+pages}%
+  \lncs@sentence
+  \usebibmacro{lncs:number+series}%
+  \usebibmacro{lncs:publisher}%
+  \lncs@field{edition}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
+}
+
+\DeclareBibliographyDriver{incollection}{\usebibmacro{lncs:incollection}}
+
+% BibTeX: title is the title of the book. biblatex: title of the part, booktitle of the book.
+\DeclareBibliographyDriver{inbook}{%
+  \iffieldundef{booktitle}
+  {\usebibmacro{lncs:begin}%
+    \usebibmacro{lncs:author/editor}%
+    \lncs@sentence
+    \usebibmacro{lncs:title}%
+    \usebibmacro{lncs:bvolume}%
+    \usebibmacro{lncs:chapter+pages}%
+    \lncs@sentence
+    \usebibmacro{lncs:number+series}%
+    \usebibmacro{lncs:publisher}%
+    \lncs@field{edition}%
+    \usebibmacro{lncs:date}%
+    \usebibmacro{lncs:doi+url+note}}
+  {\usebibmacro{lncs:incollection}}%
 }
 
 \DeclareBibliographyDriver{inproceedings}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \printnames{author}
-  \setunit*{\labelnamepunct}\newblock%
-  \usebibmacro{title}
-  \newunit\newblock
-  \usebibmacro{in:}%
-  \printnames{editor}%
-  \newunit
-  \iffieldundef{series}
-  {\iftoggle{lncs:abbrev}
-    {\usebibmacro{acronym/booktitle}}
-    {\usebibmacro{proceedingstitle}\newunit}%
-  }%
-  {\ifboolexpr{
-      test {\iffieldequalstr{series}{LNAI}}
-      or
-      test {\iffieldequalstr{series}{LNCS}}
-      or
-      test {\iffieldequalstr{series}{LNBIP}}
-    }
-    {\settoggle{lncs:lncs}{true}%
-      \usebibmacro{acronym/booktitle}%
-      \printfield{series}
-      \addcomma\newunit
-      \iffieldundef{volume}
-      {\iffieldundef{number}{}{vol.\addspace\printfield{number}\addcomma}}
-      {\printfield{volume}}%
-    }%
-    {\usebibmacro{acronym/booktitle}%
-      \printfield{series}}%
+  \usebibmacro{lncs:begin}%
+  \ifboolexpr{
+    test {\iffieldequalstr{series}{LNAI}}
+    or
+    test {\iffieldequalstr{series}{LNCS}}
+    or
+    test {\iffieldequalstr{series}{LNBIP}}
   }
-  % splncs04: pages follow the volume with a comma, but follow a series-less
-  % booktitle after a full stop (new.sentence). Keep the pending period in the
-  % no-series branch; add the comma only when a series/volume precedes.
-  % \printtext{\midsentence...} flushes the pending period, then resets the
-  % capitalisation flag so the "pp." string stays lowercase (as in splncs04),
-  % rather than becoming "Pp." at the sentence start biblatex sees.
-  \iffieldundef{pages}{}{\iffieldundef{series}{}{\setunit{\addcomma\space}}\printtext{\midsentence\printfield{pages}}}%
-  \newunit%
-  \usebibmacro{publisher+location}%
-  \setunit{\addspace}%
-  \printfield{year}%
-  \newunit\newblock
-  \usebibmacro{addendum+pubstate}%
-  \setunit{\bibpagerefpunct}\newblock
-  \usebibmacro{pageref}%
-  \newunit\newblock
-  \iftoggle{bbx:related}
-  {\usebibmacro{related:init}%
-    \usebibmacro{related}}
+  {\settoggle{lncs:lncs}{true}}
   {}%
-  \usebibmacro{doi+eprint+url}%
-  \nopunct%
-  \usebibmacro{finentry}%
+  \usebibmacro{lncs:author}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \lncs@sentence
+  \usebibmacro{lncs:in+editor+booktitle}%
+  \lncs@sentence
+  \usebibmacro{lncs:bvolume}%
+  % \midsentence: "pp." stays lowercase after the full stop of the booktitle
+  \iffieldundef{pages}{}{\lncs@out{\printtext{\midsentence\printfield{pages}}}}%
+  \lncs@sentence
+  \usebibmacro{lncs:number+series}%
+  \lncs@list{organization}%
+  \usebibmacro{lncs:publisher}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
 }
 
-\DeclareBibliographyDriver{proceedings}{PROCEEDINGS}
+\DeclareBibliographyDriver{manual}{%
+  \usebibmacro{lncs:begin}%
+  \ifnameundef{author}
+  {\iflistundef{organization}
+    {}
+    {\lncs@list{organization}%
+      \lncs@list{location}%
+      \def\lncs@sep{\labelnamepunct}}}
+  {\usebibmacro{lncs:author}}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \lncs@sentence
+  \ifnameundef{author}
+  {\iflistundef{organization}{\lncs@list{location}}{}}
+  {\lncs@list{organization}%
+    \lncs@list{location}}%
+  \lncs@field{edition}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
+}
 
-\DeclareBibliographyDriver{incollection}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \printnames{author}
-  % \setunit*{\addcolon\space}
-  \setunit*{\labelnamepunct}\newblock%
-  \usebibmacro{title}
-  % \printfield[article]{title}
-  \newunit\newblock
-  % \printtext{In:}
-  \usebibmacro{in:}%
-  \usebibmacro{maintitle+booktitle}%
-  \newunit\newblock
-  % \printnames{editor}
-  \usebibmacro{byeditor+others}
-  \newunit
-  \iffieldundef{pages}{}{\addcomma\addspace\printfield{pages}}
-  \newunit
-  \usebibmacro{publisher+location}%
-  \setunit{\addspace}%
-  \printfield{year}%
-  \newunit\newblock
-  \usebibmacro{addendum+pubstate}%
-  \setunit{\bibpagerefpunct}\newblock
-  \usebibmacro{pageref}%
-  \newunit\newblock
-  \iftoggle{bbx:related}
-  {\usebibmacro{related:init}%
-    \usebibmacro{related}}
-  {}%
-  \usebibmacro{doi+eprint+url}%
-  \nopunct%
-  \usebibmacro{finentry}%
+% splncs04 has no @online; treated as @misc (its default.type)
+\DeclareBibliographyDriver{misc}{%
+  \usebibmacro{lncs:begin}%
+  \usebibmacro{lncs:author/editor}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \iffieldundef{howpublished}{}{\lncs@sentence}%
+  \lncs@field{howpublished}%
+  \lncs@field{type}%
+  \lncs@field{version}%
+  \lncs@list{organization}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
+}
+\DeclareBibliographyAlias{online}{misc}
+\DeclareBibliographyAlias{software}{misc}
+\DeclareBibliographyAlias{dataset}{misc}
+
+\DeclareBibliographyDriver{proceedings}{%
+  \usebibmacro{lncs:begin}%
+  \ifnameundef{editor}
+  {\iflistundef{organization}
+    {}
+    {\lncs@list{organization}%
+      \def\lncs@sep{\labelnamepunct}}}
+  {\usebibmacro{lncs:names}{editor}}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \usebibmacro{lncs:bvolume}%
+  \ifboolexpr{test {\ifnameundef{editor}} and test {\iflistundef{publisher}}}{}{\lncs@sentence}%
+  \usebibmacro{lncs:number+series}%
+  \ifnameundef{editor}{}{\lncs@list{organization}}%
+  \usebibmacro{lncs:publisher}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
+}
+
+\DeclareBibliographyAlias{collection}{book}
+\DeclareBibliographyAlias{mvbook}{book}
+\DeclareBibliographyAlias{mvcollection}{book}
+\DeclareBibliographyAlias{reference}{book}
+\DeclareBibliographyAlias{mvproceedings}{proceedings}
+\DeclareBibliographyAlias{inreference}{incollection}
+
+% mastersthesis, phdthesis
+\DeclareBibliographyDriver{thesis}{%
+  \usebibmacro{lncs:begin}%
+  \usebibmacro{lncs:author}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \lncs@sentence
+  \lncs@field{type}%
+  \lncs@list{institution}%
+  \lncs@list{location}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
+}
+
+% techreport
+\DeclareBibliographyDriver{report}{%
+  \usebibmacro{lncs:begin}%
+  \usebibmacro{lncs:author/editor}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \lncs@sentence
+  % format.tr.number
+  \ifboolexpr{test {\iffieldundef{type}} and test {\iffieldundef{number}}}
+  {}
+  {\lncs@out{\printfield{type}\setunit*{\addspace}\printfield{number}}}%
+  \lncs@list{institution}%
+  \lncs@list{location}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
 }
 
 \DeclareBibliographyDriver{unpublished}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \printnames{author}%
-  \setunit*{\addcolon\space}\newblock
-  \printfield{title}%
-  \newunit\newblock
-  \printfield{note}%
-  \usebibmacro{finentry}%
+  \usebibmacro{lncs:begin}%
+  \usebibmacro{lncs:author}%
+  \lncs@sentence
+  \usebibmacro{lncs:title}%
+  \usebibmacro{lncs:date}%
+  \usebibmacro{lncs:doi+url+note}%
 }
-
-\DeclareBibliographyDriver{online}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \usebibmacro{author/editor+others/translator+others}%
-  \setunit*{\labelnamepunct}\newblock%
-  \usebibmacro{title}%
-  \addcomma\newunit
-  \printlist{language}%
-  \newunit\newblock
-  \usebibmacro{byauthor}%
-  \newunit\newblock
-  \usebibmacro{byeditor+others}%
-  \newunit\newblock
-  \printfield{version}%
-  \newunit
-  \printfield{note}%
-  \newunit\newblock
-  \printlist{organization}%
-  \newunit\newblock
-  \printfield{year}%
-  \newunit\newblock
-  \iftoggle{bbx:eprint}
-  {\usebibmacro{eprint}}
-  {}%
-  \newunit\newblock
-  \usebibmacro{url+urldate}%
-  \newunit\newblock
-  \usebibmacro{addendum+pubstate}%
-  \setunit{\bibpagerefpunct}\newblock
-  \usebibmacro{pageref}%
-  \newunit\newblock
-  \iftoggle{bbx:related}
-  {\usebibmacro{related:init}%
-    \usebibmacro{related}}
-  {}%
-  \usebibmacro{doi}%
-  \nopunct%
-  \usebibmacro{finentry}
-}
-
-\DeclareBibliographyDriver{misc}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \usebibmacro{author/editor+others/translator+others}%
-  \setunit*{\labelnamepunct}\newblock%
-  \usebibmacro{title}%
-  \addcomma\newunit
-  \printlist{language}%
-  \newunit\newblock
-  \usebibmacro{byauthor}%
-  \newunit\newblock
-  \usebibmacro{byeditor+others}%
-  \newunit\newblock
-  \printfield{howpublished}%
-  \newunit\newblock
-  \printfield{type}%
-  \newunit
-  \printfield{version}%
-  \setunit{\addspace}
-  \printfield{year}%
-  \newunit
-  \usebibmacro{doi+eprint+url}%
-  \newunit
-  \printfield{note}%
-  \newunit\newblock
-  \printlist{organization}%
-  \newunit\newblock
-  \usebibmacro{addendum+pubstate}%
-  \setunit{\bibpagerefpunct}\newblock
-  \usebibmacro{pageref}%
-  \newunit\newblock
-  \iftoggle{bbx:related}
-  {\usebibmacro{related:init}%
-    \usebibmacro{related}}
-  {}%
-  \usebibmacro{finentry}
-}
-
-\DeclareBibliographyDriver{thesis}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \printnames{author}%
-  \setunit*{\addcolon\space}\newblock
-  \printfield{title}%
-  \newunit\newblock
-  \printfield{type}
-  \addcomma\newunit
-  \usebibmacro{institution+location+date}%
-  \usebibmacro{doi+eprint+url}%
-  \usebibmacro{finentry}%
-}
-
-\DeclareBibliographyDriver{report}{%
-  \usebibmacro{bibindex}%
-  \usebibmacro{begentry}%
-  \usebibmacro{author/editor+others/translator+others}%
-  \setunit*{\labelnamepunct}\newblock%
-  \usebibmacro{title}%
-  \newunit
-  \printlist{language}%
-  \newunit\newblock
-  \usebibmacro{byauthor}%
-  \newunit\newblock
-  \printfield{type}%
-  \setunit*{\addspace}%
-  \printfield{number}%
-  \addcomma\newunit\newblock
-  \printfield{version}%
-  \newunit
-  \printfield{note}%
-  \newunit\newblock
-  \usebibmacro{chapter+pages}%
-  \newunit
-  \printfield{pagetotal}%
-  \newunit\newblock
-  \iftoggle{bbx:isbn}
-  {\printfield{isrn}}
-  {}%
-  \newunit\newblock
-  \usebibmacro{institution+location+date}%
-  % \newunit\newblock
-  \newunit\newblock
-  \usebibmacro{addendum+pubstate}%
-  \setunit{\bibpagerefpunct}\newblock
-  \usebibmacro{pageref}%
-  \newunit\newblock
-  \iftoggle{bbx:related}
-  {\usebibmacro{related:init}%
-    \usebibmacro{related}}
-  {}%
-  \usebibmacro{doi+eprint+url}%
-  \nopunct%
-  \usebibmacro{finentry}
-}
-
-% \DeclareBibliographyDriver{*}{%
-% Titolo: \printfield{title}\\
-% Autore: \printnames{author}\\
-% Prova: \printfield{acronym}%
-% }
