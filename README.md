@@ -23,7 +23,7 @@ I intend to maintain this fork and gladly accept pull requests and issues (altho
 
 For building the included `biblatex-lncs-test.tex` the `llncs` class from the Springer author guidelines needs to be in scope. The CI can get it via the ENV variable `LLNCS_CLS`.
 
-The directory `splncs04-comparison/` compares the style with Springer's `splncs04.bst` (see its README).
+The directory `splncs04-comparison/` compares the style with Springer's `splncs04.bst` (see its [README](splncs04-comparison/README.md)).
 
 ## License
 
