@@ -26,6 +26,17 @@ jobs:
           root_file: biblatex-lncs-test.tex
           compiler: pdflatex
           args: -interaction=nonstopmode -shell-escape
+      - name: splncs04 comparison
+        uses: dante-ev/latex-action@edge
+        with:
+          working_directory: splncs04-comparison
+          # both documents, in this order
+          args: -interaction=nonstopmode -halt-on-error splncs04-comparison-bibtex
+          root_file: splncs04-comparison-biblatex
+      - uses: actions/upload-artifact@v7
+        with:
+          name: splncs04-comparison
+          path: splncs04-comparison/*.pdf
       - name: release.sh
         uses: dante-ev/latex-action@edge
         with:

@@ -1,0 +1,7 @@
+## LaTeX auxiliary files of splncs04-comparison/
+splncs04-comparison/*
+!splncs04-comparison/README.md
+!splncs04-comparison/.latexmkrc
+!splncs04-comparison/splncs04-comparison.bib
+!splncs04-comparison/splncs04-comparison-bibtex.tex
+!splncs04-comparison/splncs04-comparison-biblatex.tex
