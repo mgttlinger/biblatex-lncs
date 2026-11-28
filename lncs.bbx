@@ -4,10 +4,21 @@
 
 \ExecuteBibliographyOptions{giveninits=true,
   doi=true,
-  sorting=nyt,
+  sorting=lncs,
   minbibnames=1,
   mincrossrefs=99,
   maxbibnames=999}
+
+% nyt, but as in splncs04.bst the organization stands in for a missing author or editor
+% (presort of @manual and @proceedings)
+\DeclareSortingTemplate{lncs}{
+  \sort{\field{presort}}
+  \sort[final]{\field{sortkey}}
+  \sort{\field{sortname}\field{author}\field{editor}\field{translator}\list{organization}\field{sorttitle}\field{title}}
+  \sort{\field{sortyear}\field{year}}
+  \sort{\field{sorttitle}\field{title}}
+  \sort{\field{volume}\literal{0}}
+}
 
 \newtoggle{lncs:abbrev}
 \newtoggle{lncs:series}

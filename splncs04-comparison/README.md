@@ -21,4 +21,4 @@ The `Build` workflow builds both PDFs and uploads them as artifact `splncs04-com
 - Initials of hyphenated given names keep the hyphen (`H.-C.` instead of `H.C.`).
 - `eprint` is printed.
 - A `type` given for a report is printed as is (`Research Report` instead of `Research report`).
-- Entries without author are sorted by title, not by organization or key.
+- An entry with neither author, editor, organization nor `key` is sorted by its title; BibTeX warns and puts it first.
