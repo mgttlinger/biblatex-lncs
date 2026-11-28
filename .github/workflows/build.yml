@@ -12,11 +12,13 @@ jobs:
           # programs; packages read by the documents (from their .fls files); ctanify for release.sh
           packages: >
             latex-bin latexmk biber bibtex
-            aliascnt amsfonts biblatex bigintcalc bitset cm ctablestack etoolbox fontname geometry
-            gettitlestring graphics hycolor hyperref iftex infwarerr intcalc kvdefinekeys kvoptions
-            kvsetkeys l3kernel l3packages latex listings llncs lm logreq ltxcmds lua-uni-algos luacode
-            lualibs luaotfload luatexbase nameref pdfescape pdftexcmds refcount rerunfilecheck
-            stringenc tools unicode-data uniquecounter url xurl
+            aliascnt amsfonts biblatex bigintcalc bitset catchfile cm ctablestack etexcmds etoolbox
+            fancyvrb float fontname fvextra geometry gettitlestring graphics graphics-cfg
+            graphics-def hycolor hyperref iftex infwarerr intcalc kvdefinekeys kvoptions kvsetkeys
+            l3kernel l3packages latex latex2pydata lineno llncs lm logreq ltxcmds lua-uni-algos
+            luacode lualibs luaotfload luatexbase minted nameref pdfescape pdftexcmds pgf pgfopts
+            refcount rerunfilecheck stringenc tools unicode-data uniquecounter upquote url xcolor
+            xurl
             ctanify
       - name: biblatex-lncs-test.tex
         run: latexmk -pdf -interaction=nonstopmode -halt-on-error biblatex-lncs-test.tex

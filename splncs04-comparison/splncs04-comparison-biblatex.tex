@@ -7,8 +7,8 @@
 \usepackage[style=lncs,backend=biber]{biblatex}
 \usepackage{xurl}
 \usepackage{luacode}
-\usepackage{listings}
-\lstset{basicstyle=\ttfamily\footnotesize,breaklines,columns=fullflexible}
+\usepackage{minted}
+\setminted{style=friendly,fontsize=\footnotesize,breaklines,breakanywhere}
 \usepackage{hyperref}
 \hypersetup{hidelinks}
 
@@ -52,7 +52,7 @@
   end
 \end{luacode*}
 \newcommand*{\allentries}{\directlua{allentries()}}
-\newcommand*{\bibsource}[2]{\lstinputlisting[firstline=#1,lastline=#2]{splncs04-comparison.bib}}
+\newcommand*{\bibsource}[2]{\inputminted[firstline=#1,lastline=#2]{bibtex}{splncs04-comparison.bib}}
 
 % Each entry as rows of two columns: label, content
 \newlength{\labelcolwidth}
