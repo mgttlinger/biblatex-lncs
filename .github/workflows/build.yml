@@ -42,9 +42,7 @@ jobs:
           packages: libfile-copy-recursive-perl # needed by ctanify
           version: 1.0
       - name: release.sh
-        run: |
-          latexmk -c biblatex-lncs-test.tex
-          ./release.sh
+        run: ./release.sh
       - uses: actions/upload-artifact@v7
         with:
           name: ctan
