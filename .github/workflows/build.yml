@@ -2,12 +2,9 @@ name: Build
 on:
   push:
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
-    inputs:
-      upload:
-        description: Submit to CTAN (otherwise only validate)
-        type: boolean
-        default: false
 jobs:
   build_and_publish:
     runs-on: ubuntu-latest
@@ -54,8 +51,8 @@ jobs:
           path: biblatex-lncs.tar.gz
   ctan:
     needs: build_and_publish
-    # pushed tags are releases and get submitted; manual runs only validate unless asked to upload
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
+    # only published releases are submitted; manual runs just validate
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease)
     runs-on: ubuntu-latest
     steps:
       - name: Set up Git repository
@@ -66,5 +63,5 @@ jobs:
       - name: Validate or submit to CTAN
         env:
           CTAN_EMAIL: ${{ secrets.CTAN_EMAIL }}
-          ACTION: ${{ (github.event_name == 'push' || inputs.upload) && 'upload' || 'validate' }}
+          ACTION: ${{ github.event_name == 'release' && 'upload' || 'validate' }}
         run: ./ctan-upload.sh "$ACTION"

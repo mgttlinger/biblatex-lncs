@@ -28,10 +28,10 @@ The directory `splncs04-comparison/` compares the style with Springer's `splncs0
 ## Releasing
 
 1. Set date and version in the `\ProvidesFile` lines of `lncs.bbx` and `lncs.cbx`.
-2. Commit, then push a tag named like the version (e.g. `0.8`).
+2. Commit, tag with the version (e.g. `0.8`), push, and publish a GitHub release for that tag.
 
-For a pushed tag the CI submits the package to CTAN (`ctan-upload.sh`), using the repository secret `CTAN_EMAIL`.
-Running the `Build` workflow manually only validates the submission, unless `upload` is ticked.
+For a published release (not a pre-release) the CI submits the package to CTAN (`ctan-upload.sh`), using the repository secret `CTAN_EMAIL`.
+Running the `Build` workflow manually only validates the submission.
 
 ## License
 
