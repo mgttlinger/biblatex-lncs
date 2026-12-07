@@ -27,7 +27,7 @@ The directory `splncs04-comparison/` compares the style with Springer's `splncs0
 
 ## Releasing
 
-1. Set date and version in the `\ProvidesFile` lines of `lncs.bbx` and `lncs.cbx`.
+1. Run `./bump-version.sh <version>` to set version and today's date in `lncs.bbx` and `lncs.cbx`.
 2. Commit, tag with the version (e.g. `0.8`), push, and publish a GitHub release for that tag.
 
 For a published release (not a pre-release) the CI submits the package to CTAN (`ctan-upload.sh`), using the repository secret `CTAN_EMAIL`.
