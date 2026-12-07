@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# keep macOS from adding ._* files to the archive
+export COPYFILE_DISABLE=1
+
 # CTAN requires PDF documentation
 latexmk -pdf -interaction=nonstopmode -halt-on-error biblatex-lncs-test.tex
 latexmk -c biblatex-lncs-test.tex
