@@ -25,6 +25,14 @@ For building the included `biblatex-lncs-test.tex` the `llncs` class from the Sp
 
 The directory `splncs04-comparison/` compares the style with Springer's `splncs04.bst` (see its [README](splncs04-comparison/README.md)).
 
+## Releasing
+
+1. Run `./bump-version.sh <version>` to set version and today's date in `lncs.bbx` and `lncs.cbx`.
+2. Commit, tag with the version (e.g. `0.8`), push, and publish a GitHub release for that tag.
+
+For a published release (not a pre-release) the CI submits the package to CTAN (`ctan-upload.sh`), using the repository secret `CTAN_EMAIL`.
+Running the `Build` workflow manually only validates the submission.
+
 ## License
 
 Copyright (c) 2022-2026 Merlin Humml and contributors
